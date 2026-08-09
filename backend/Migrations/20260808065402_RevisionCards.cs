@@ -1,8 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Revi.Backend.Migrations
+namespace Solidtrace.Backend.Migrations
 {
     /// <inheritdoc />
     public partial class RevisionCards : Migration

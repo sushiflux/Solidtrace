@@ -1,0 +1,12 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0
+WORKDIR /app
+
+# Nur die csproj kopieren, damit der NuGet-Cache-Layer erhalten bleibt,
+# solange sich die Package-Referenzen nicht ändern.
+COPY *.csproj ./
+RUN dotnet restore
+
+# Quellcode wird zur Laufzeit per Bind-Mount überlagert (siehe docker-compose.yml),
+# ein COPY . . hier wäre nutzlos. Der NuGet-Cache in Docker-Volume solidtrace_nuget_cache
+# bleibt davon unberührt und macht "dotnet run" beim Container-Start deutlich schneller.
+CMD ["dotnet", "run", "--no-launch-profile"]

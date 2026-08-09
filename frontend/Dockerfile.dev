@@ -1,0 +1,16 @@
+FROM node:20-alpine
+WORKDIR /app
+
+# git wird nur fuer die Commit-Zaehler-Versionsanzeige (vite.config.ts) benoetigt.
+RUN apk add --no-cache git
+
+# Nur die Manifeste kopieren, damit der npm-Cache-Layer erhalten bleibt,
+# solange sich die Dependencies nicht ändern.
+COPY package*.json ./
+RUN npm install
+
+# Quellcode wird zur Laufzeit per Bind-Mount überlagert (siehe docker-compose.yml),
+# ein COPY . . hier wäre nutzlos. Der npm-Cache in Docker-Volume solidtrace_npm_cache
+# bleibt davon unberührt und macht das erneute "npm install" beim Container-Start
+# deutlich schneller (Cache-Hit statt Download).
+CMD ["sh", "-c", "npm install && npm run dev -- --host"]

@@ -3,17 +3,20 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Revi.Backend.Data;
+using Solidtrace.Backend.Data;
 
 #nullable disable
 
-namespace Revi.Backend.Migrations
+namespace Solidtrace.Backend.Migrations
 {
-    [DbContext(typeof(ReviDbContext))]
-    partial class ReviDbContextModelSnapshot : ModelSnapshot
+    [DbContext(typeof(SolidtraceDbContext))]
+    [Migration("20260809091740_GranularPasswordPolicy")]
+    partial class GranularPasswordPolicy
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -155,7 +158,7 @@ namespace Revi.Backend.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.AppUser", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.AppUser", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
@@ -175,6 +178,7 @@ namespace Revi.Backend.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("FullName")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("LockoutEnabled")
@@ -182,6 +186,9 @@ namespace Revi.Backend.Migrations
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("bit");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -223,7 +230,47 @@ namespace Revi.Backend.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.Project", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.FidoCredential", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("CredentialId")
+                        .IsRequired()
+                        .HasColumnType("varbinary(900)");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<long>("SignCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("FidoCredentials");
+                });
+
+            modelBuilder.Entity("Solidtrace.Backend.Models.Project", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -247,7 +294,7 @@ namespace Revi.Backend.Migrations
                     b.ToTable("Projects");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.Revision", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.Revision", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -307,7 +354,7 @@ namespace Revi.Backend.Migrations
                     b.ToTable("Revisions");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.RevisionEntry", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.RevisionEntry", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -333,7 +380,7 @@ namespace Revi.Backend.Migrations
                     b.ToTable("RevisionEntries");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.RevisionMedia", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.RevisionMedia", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -363,6 +410,53 @@ namespace Revi.Backend.Migrations
                     b.ToTable("RevisionMedia");
                 });
 
+            modelBuilder.Entity("Solidtrace.Backend.Models.SystemSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("EnableFido2")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EnableTotp")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PasswordMinLength")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PasswordRequireDigit")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PasswordRequireLowercase")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PasswordRequireSpecialChar")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PasswordRequireUppercase")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SystemSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            EnableFido2 = false,
+                            EnableTotp = false,
+                            PasswordMinLength = 1,
+                            PasswordRequireDigit = false,
+                            PasswordRequireLowercase = false,
+                            PasswordRequireSpecialChar = false,
+                            PasswordRequireUppercase = false
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -374,7 +468,7 @@ namespace Revi.Backend.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("Revi.Backend.Models.AppUser", null)
+                    b.HasOne("Solidtrace.Backend.Models.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -383,7 +477,7 @@ namespace Revi.Backend.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("Revi.Backend.Models.AppUser", null)
+                    b.HasOne("Solidtrace.Backend.Models.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -398,7 +492,7 @@ namespace Revi.Backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Revi.Backend.Models.AppUser", null)
+                    b.HasOne("Solidtrace.Backend.Models.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -407,16 +501,27 @@ namespace Revi.Backend.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("Revi.Backend.Models.AppUser", null)
+                    b.HasOne("Solidtrace.Backend.Models.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.Revision", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.FidoCredential", b =>
                 {
-                    b.HasOne("Revi.Backend.Models.Project", "Project")
+                    b.HasOne("Solidtrace.Backend.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Solidtrace.Backend.Models.Revision", b =>
+                {
+                    b.HasOne("Solidtrace.Backend.Models.Project", "Project")
                         .WithMany("Revisions")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -425,9 +530,9 @@ namespace Revi.Backend.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.RevisionEntry", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.RevisionEntry", b =>
                 {
-                    b.HasOne("Revi.Backend.Models.Revision", "Revision")
+                    b.HasOne("Solidtrace.Backend.Models.Revision", "Revision")
                         .WithMany("Entries")
                         .HasForeignKey("RevisionId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -436,9 +541,9 @@ namespace Revi.Backend.Migrations
                     b.Navigation("Revision");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.RevisionMedia", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.RevisionMedia", b =>
                 {
-                    b.HasOne("Revi.Backend.Models.RevisionEntry", "RevisionEntry")
+                    b.HasOne("Solidtrace.Backend.Models.RevisionEntry", "RevisionEntry")
                         .WithMany("Media")
                         .HasForeignKey("RevisionEntryId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -447,17 +552,17 @@ namespace Revi.Backend.Migrations
                     b.Navigation("RevisionEntry");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.Project", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.Project", b =>
                 {
                     b.Navigation("Revisions");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.Revision", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.Revision", b =>
                 {
                     b.Navigation("Entries");
                 });
 
-            modelBuilder.Entity("Revi.Backend.Models.RevisionEntry", b =>
+            modelBuilder.Entity("Solidtrace.Backend.Models.RevisionEntry", b =>
                 {
                     b.Navigation("Media");
                 });

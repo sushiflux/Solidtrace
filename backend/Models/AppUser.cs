@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace Revi.Backend.Models
+namespace Solidtrace.Backend.Models
 {
     public class AppUser : IdentityUser
     {
-        public string? FullName { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public bool MustChangePassword { get; set; } = false;
     }
 }

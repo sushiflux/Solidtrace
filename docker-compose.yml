@@ -1,49 +1,63 @@
-version: '3.8'
+name: solidtrace
 
 services:
-  revi-mssql:
+  solidtrace-mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: revi_mssql
+    container_name: solidtrace_mssql
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=ReviSuperSecretPassword123!
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
     ports:
       - "1433:1433"
     volumes:
-      - revi_mssql_data:/var/opt/mssql
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
 
-  revi-backend:
-    image: mcr.microsoft.com/dotnet/sdk:10.0
-    container_name: revi_backend
+  solidtrace-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: solidtrace_backend
     working_dir: /app
     volumes:
       - ./backend:/app
+      - nuget_cache:/root/.nuget/packages
     ports:
       - "5041:5041"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:5041
-      - ConnectionStrings__DefaultConnection=Server=revi-mssql;Database=ReviDb;User Id=sa;Password=ReviSuperSecretPassword123!;TrustServerCertificate=True;MultipleActiveResultSets=true;
-    command: dotnet run --no-launch-profile
+      - ConnectionStrings__DefaultConnection=Server=solidtrace-mssql;Database=SolidtraceDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true;
     depends_on:
-      - revi-mssql
+      solidtrace-mssql:
+        condition: service_healthy
     restart: unless-stopped
 
-  revi-frontend:
-    image: node:20-alpine
-    container_name: revi_frontend
+  solidtrace-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: solidtrace_frontend
     working_dir: /app
     volumes:
       - ./frontend:/app
+      - npm_cache:/root/.npm
+      - .git:/repo/.git:ro
     ports:
       - "5173:5173"
     environment:
       - CHOKIDAR_USEPOLLING=true
-    command: sh -c "npm install && npm run dev -- --host"
     depends_on:
-      - revi-backend
+      - solidtrace-backend
     restart: unless-stopped
 
 volumes:
-  revi_mssql_data:
+  mssql_data:
+  nuget_cache:
+  npm_cache:

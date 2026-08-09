@@ -1,0 +1,6 @@
+@Solidtrace.Backend_HostAddress = http://localhost:5041
+
+GET {{Solidtrace.Backend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

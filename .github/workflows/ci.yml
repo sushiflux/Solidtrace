@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore
+        working-directory: backend
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+        working-directory: backend
+      - name: Test
+        run: dotnet test Solidtrace.Backend.Tests/Solidtrace.Backend.Tests.csproj --configuration Release
+        working-directory: backend
+
+  frontend:
+    name: Frontend Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+      - name: Build
+        run: npm run build
+        working-directory: frontend
+
+  compose-smoke-test:
+    name: Docker Compose Smoke Test
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      # Dieselbe docker-compose.yml, die auch lokal per start-solidtrace.ps1/.sh
+      # verwendet wird - stellt sicher, dass "läuft lokal" == "läuft in CI".
+      - name: Write ephemeral .env
+        run: echo "MSSQL_SA_PASSWORD=CiEphemeralPassword123!" > .env
+
+      - name: Build and start stack
+        run: docker compose up -d --build
+
+      - name: Wait for backend
+        run: |
+          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:5041/swagger; do sleep 3; done'
+
+      - name: Wait for frontend
+        run: |
+          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:5173; do sleep 3; done'
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

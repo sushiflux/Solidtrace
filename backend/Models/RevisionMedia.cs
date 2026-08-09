@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace Revi.Backend.Models
+namespace Solidtrace.Backend.Models
 {
     public class RevisionMedia
     {
