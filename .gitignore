@@ -46,3 +46,9 @@ yarn-error.log*
 
 # Uploads (nutzergenerierte Inhalte, gehoeren nicht ins Repo)
 backend/wwwroot/uploads/
+
+# Playwright (E2E-Tests)
+frontend/e2e/.auth/
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/

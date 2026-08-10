@@ -42,7 +42,7 @@ jobs:
         working-directory: frontend
 
   compose-smoke-test:
-    name: Docker Compose Smoke Test
+    name: Docker Compose Smoke Test + E2E
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
@@ -63,6 +63,38 @@ jobs:
       - name: Wait for frontend
         run: |
           timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:5173; do sleep 3; done'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      # ubuntu-latest ist glibc-basiert, deshalb funktioniert --with-deps hier direkt (anders als
+      # im Alpine-basierten Dev-Container, siehe frontend/Dockerfile.dev).
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      # Login-Endpoint hat ein Rate-Limit von 5 Versuchen/Minute (siehe Program.cs
+      # "LoginPolicy") - die Suite ist bewusst so knapp gehalten, dass sie darunter bleibt.
+      - name: Run E2E tests
+        run: npx playwright test
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:5173
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
 
       - name: Show logs on failure
         if: failure()

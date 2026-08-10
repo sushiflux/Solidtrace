@@ -110,7 +110,7 @@ export default function Login() {
 
             <div>
               <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.5rem', color: '#94a3b8', fontWeight: 500 }}>
-                Code aus deiner Authenticator-App <span style={{ color: '#ef4444' }}>*</span>
+                Code aus deiner Authenticator-App
               </label>
               <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 0, marginBottom: '0.75rem' }}>
                 Alternativ kannst du einen Wiederherstellungscode eingeben.
@@ -149,7 +149,7 @@ export default function Login() {
             {error && <div className="badge danger" style={{ padding: '0.75rem', borderRadius: '0.375rem', textAlign: 'center' }}>{error}</div>}
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.5rem', color: '#94a3b8', fontWeight: 500 }}>Benutzername oder E-Mail <span style={{ color: '#ef4444' }}>*</span></label>
+              <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.5rem', color: '#94a3b8', fontWeight: 500 }}>Benutzername oder E-Mail</label>
               <input
                 type="text"
                 className="glass-input"
@@ -161,7 +161,7 @@ export default function Login() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.5rem', color: '#94a3b8', fontWeight: 500 }}>Passwort <span style={{ color: '#ef4444' }}>*</span></label>
+              <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.5rem', color: '#94a3b8', fontWeight: 500 }}>Passwort</label>
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPassword ? 'text' : 'password'}

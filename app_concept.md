@@ -42,7 +42,7 @@ Text allein reicht oft nicht. Die App zwingt den Nutzer (bzw. ermöglicht ihm), 
 ---
 
 ## Der Business-Wert (Why it matters)
-*   **Compliance:** Unternehmen erfüllen mühelos die Nachweispflichten für DSGVO, KRITIS, BSI Grundschutz oder ISO 27001. Ein Klick, und der Auditor sieht eine manipulationssichere Historie.
+*   **Nachweisführung:** Bei einem Audit oder einer behördlichen Prüfung liefert die App auf Knopfdruck eine manipulationssichere, lückenlose Historie als Beleg. (Ob das im Einzelfall die formalen Anforderungen bestimmter Regularien erfüllt, ist eine rechtliche Einschätzung, keine Aussage der App selbst.)
 *   **Haftungsschutz (CYA - Cover Your Ass):** Wenn ein System nach dem Einsatz eines externen Dienstleisters ausfällt, beweist die lückenlose Historie exakt den Zustand vor und nach dem Einsatz.
 *   **Wissenstransfer:** Die Historie dient als Wissensdatenbank. Jeder neue Mitarbeiter sieht sofort, warum ein System 2024 genau so konfiguriert wurde, wie es heute ist.
 

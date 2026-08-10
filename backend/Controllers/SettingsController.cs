@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Solidtrace.Backend.Data;
 using Solidtrace.Backend.Services;
+using System.Security.Claims;
 
 namespace Solidtrace.Backend.Controllers
 {
@@ -13,12 +14,17 @@ namespace Solidtrace.Backend.Controllers
     {
         private readonly SolidtraceDbContext _context;
         private readonly LdapService _ldapService;
+        private readonly AuditLogService _auditLog;
 
-        public SettingsController(SolidtraceDbContext context, LdapService ldapService)
+        public SettingsController(SolidtraceDbContext context, LdapService ldapService, AuditLogService auditLog)
         {
             _context = context;
             _ldapService = ldapService;
+            _auditLog = auditLog;
         }
+
+        private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        private string CurrentUserName => User.FindFirstValue(ClaimTypes.Name) ?? "Unknown";
 
         [HttpGet]
         public async Task<IActionResult> GetSettings()
@@ -53,6 +59,9 @@ namespace Solidtrace.Backend.Controllers
             settings.EnableTotp = request.EnableTotp;
             settings.EnableFido2 = request.EnableFido2;
             await _context.SaveChangesAsync();
+
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "SystemSettingsChanged", "SystemSettings", null,
+                $"Passwort-Richtlinie/MFA-Pflicht geändert (Mindestlänge {settings.PasswordMinLength}, TOTP-Pflicht: {(settings.EnableTotp ? "an" : "aus")}, FIDO2-Pflicht: {(settings.EnableFido2 ? "an" : "aus")}).");
 
             return Ok(new
             {
@@ -105,6 +114,10 @@ namespace Solidtrace.Backend.Controllers
                 settings.LdapBindPasswordEncrypted = _ldapService.Encrypt(request.BindPassword);
 
             await _context.SaveChangesAsync();
+
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "LdapSettingsChanged", "SystemSettings", null,
+                $"LDAP-Einstellungen geändert (Host: {settings.LdapHost}:{settings.LdapPort}, aktiviert: {(settings.LdapEnabled ? "ja" : "nein")}).");
+
             return Ok();
         }
 

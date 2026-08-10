@@ -19,6 +19,7 @@ builder.Services.AddDbContext<SolidtraceDbContext>(options =>
 // zwischengespeichert, dafuer reicht ein einfacher In-Process-Cache (single-instance Deployment).
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<LdapService>();
+builder.Services.AddScoped<AuditLogService>();
 builder.Services.AddSingleton<IFido2>(sp =>
 {
     var config = builder.Configuration.GetSection("Fido2");
@@ -125,7 +126,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+// Kein UseStaticFiles() mehr - Revisions-Anhaenge liegen jetzt in der DB (RevisionMedia.Data)
+// und werden authentifiziert ueber MediaController.GetRevisionMedia ausgeliefert statt vorher
+// unauthentifiziert direkt aus wwwroot/uploads.
 
 // Security Headers Middleware
 app.Use(async (context, next) =>

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Solidtrace.Backend.Data;
 using Solidtrace.Backend.Models;
+using Solidtrace.Backend.Services;
 using System.Security.Claims;
 
 namespace Solidtrace.Backend.Controllers
@@ -18,20 +19,33 @@ namespace Solidtrace.Backend.Controllers
     {
         private readonly SolidtraceDbContext _context;
         private readonly UserManager<AppUser> _userManager;
+        private readonly AuditLogService _auditLog;
 
-        public AccessController(SolidtraceDbContext context, UserManager<AppUser> userManager)
+        public AccessController(SolidtraceDbContext context, UserManager<AppUser> userManager, AuditLogService auditLog)
         {
             _context = context;
             _userManager = userManager;
+            _auditLog = auditLog;
         }
 
         private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        private string CurrentUserName => User.FindFirstValue(ClaimTypes.Name) ?? "Unknown";
         private bool IsAdmin => User.IsInRole("Admin");
 
         private async Task<bool> IsOwnerOrAdminAsync(Project project)
         {
             if (IsAdmin) return true;
             return project.OwnerId == CurrentUserId;
+        }
+
+        // Nur fuer huebschere Audit-Log-Texte (Username statt roher Id) - faellt auf die Id
+        // zurueck, falls kein UserManager verfuegbar ist oder der Lookup nichts findet, statt
+        // die eigentliche Aktion zum Scheitern zu bringen.
+        private async Task<string> ResolveUserNameAsync(string userId)
+        {
+            if (_userManager == null) return userId;
+            var user = await _userManager.FindByIdAsync(userId);
+            return user?.UserName ?? userId;
         }
 
         // Minimaler User-Picker fuer die Rechtevergabe: jeder Owner braucht eine Liste moeglicher
@@ -96,9 +110,10 @@ namespace Solidtrace.Backend.Controllers
             var project = await _context.Projects.FindAsync(projectId);
             if (project == null) return NotFound();
 
-            var userExists = await _userManager.Users.AnyAsync(u => u.Id == request.UserId);
-            if (!userExists) return BadRequest("Unbekannter Benutzer.");
+            var newOwner = await _userManager.FindByIdAsync(request.UserId);
+            if (newOwner == null) return BadRequest("Unbekannter Benutzer.");
 
+            var previousOwnerId = project.OwnerId;
             project.OwnerId = request.UserId;
 
             var existingMembership = await _context.ProjectMemberships
@@ -107,6 +122,10 @@ namespace Solidtrace.Backend.Controllers
                 _context.ProjectMemberships.Remove(existingMembership);
 
             await _context.SaveChangesAsync();
+
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "ProjectOwnerTransferred", "Project", project.Id.ToString(),
+                $"Owner von Projekt \"{project.Name}\" auf \"{newOwner.UserName}\" übertragen (zuvor: {previousOwnerId}).");
+
             return Ok();
         }
 
@@ -118,8 +137,8 @@ namespace Solidtrace.Backend.Controllers
             if (!await IsOwnerOrAdminAsync(project)) return Forbid();
             if (request.UserId == project.OwnerId) return BadRequest("Der Owner hat bereits volle Rechte auf dieses Projekt.");
 
-            var userExists = await _userManager.Users.AnyAsync(u => u.Id == request.UserId);
-            if (!userExists) return BadRequest("Unbekannter Benutzer.");
+            var grantedUser = await _userManager.FindByIdAsync(request.UserId);
+            if (grantedUser == null) return BadRequest("Unbekannter Benutzer.");
 
             var existing = await _context.ProjectMemberships
                 .FirstOrDefaultAsync(m => m.ProjectId == projectId && m.UserId == request.UserId);
@@ -142,6 +161,10 @@ namespace Solidtrace.Backend.Controllers
             }
 
             await _context.SaveChangesAsync();
+
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "ProjectAccessGranted", "Project", project.Id.ToString(),
+                $"\"{grantedUser.UserName}\" hat {request.Role}-Zugriff auf Projekt \"{project.Name}\" erhalten.");
+
             return Ok();
         }
 
@@ -158,6 +181,11 @@ namespace Solidtrace.Backend.Controllers
 
             _context.ProjectMemberships.Remove(existing);
             await _context.SaveChangesAsync();
+
+            var revokedUserName = await ResolveUserNameAsync(userId);
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "ProjectAccessRevoked", "Project", project.Id.ToString(),
+                $"Zugriff von \"{revokedUserName}\" auf Projekt \"{project.Name}\" entzogen.");
+
             return Ok();
         }
 
@@ -272,6 +300,11 @@ namespace Solidtrace.Backend.Controllers
             request.ResolvedByUserId = CurrentUserId;
 
             await _context.SaveChangesAsync();
+
+            var requestingUserName = await ResolveUserNameAsync(request.UserId);
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "ProjectAccessRequestApproved", "Project", request.ProjectId.ToString(),
+                $"Zugriffsanfrage von \"{requestingUserName}\" für Projekt \"{request.Project!.Name}\" ({request.RequestedRole}) genehmigt.");
+
             return Ok();
         }
 
@@ -290,6 +323,11 @@ namespace Solidtrace.Backend.Controllers
             request.ResolvedByUserId = CurrentUserId;
 
             await _context.SaveChangesAsync();
+
+            var requestingUserName = await ResolveUserNameAsync(request.UserId);
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "ProjectAccessRequestRejected", "Project", request.ProjectId.ToString(),
+                $"Zugriffsanfrage von \"{requestingUserName}\" für Projekt \"{request.Project!.Name}\" ({request.RequestedRole}) abgelehnt.");
+
             return Ok();
         }
 

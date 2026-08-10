@@ -85,6 +85,14 @@ namespace Solidtrace.Backend.Models
                 foreach (var media in entry.Media.OrderBy(m => m.Id))
                 {
                     sb.Append('|').Append(media.FileName).Append('|').Append(media.FilePath).Append('|').Append(media.MediaType);
+                    // Hash der tatsaechlichen Datei-Bytes, nicht nur der Metadaten - sonst koennte
+                    // jemand die gespeicherten Bilddaten direkt in der DB austauschen (z.B. ein
+                    // manipuliertes "Vorher/Nachher"-Foto unterschieben), ohne dass die Kette bricht.
+                    if (media.Data.Length > 0)
+                    {
+                        using var mediaSha = SHA256.Create();
+                        sb.Append('|').Append(Convert.ToBase64String(mediaSha.ComputeHash(media.Data)));
+                    }
                 }
             }
             return sb.ToString();

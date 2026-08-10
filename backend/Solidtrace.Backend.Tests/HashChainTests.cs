@@ -240,5 +240,20 @@ namespace Solidtrace.Backend.Tests
             Assert.Equal(original.CurrentHash, replacement.PreviousHash);
             Assert.Equal(original.Id, replacement.ReplacesRevisionId);
         }
+
+        [Fact]
+        public void UnterschiedlicheDateiInhalte_ErgebenUnterschiedlichenHash()
+        {
+            // Beweist, dass die tatsaechlichen Datei-Bytes (nicht nur Dateiname/Pfad/Typ) Teil
+            // des Hashes sind - sonst koennte man das gespeicherte Bild/Video direkt in der DB
+            // austauschen (z.B. ein manipuliertes Beweisfoto), ohne dass die Kette bricht.
+            var revisionA = MakeRevision(1);
+            revisionA.Entries[0].Media[0].Data = new byte[] { 1, 2, 3 };
+
+            var revisionB = MakeRevision(1);
+            revisionB.Entries[0].Media[0].Data = new byte[] { 4, 5, 6 };
+
+            Assert.NotEqual(revisionA.ComputeHash(), revisionB.ComputeHash());
+        }
     }
 }

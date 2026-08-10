@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Solidtrace.Backend.Data;
 using Solidtrace.Backend.Models;
+using Solidtrace.Backend.Services;
 using System.Security.Claims;
 
 namespace Solidtrace.Backend.Controllers
@@ -13,13 +14,16 @@ namespace Solidtrace.Backend.Controllers
     public class ProjectsController : ControllerBase
     {
         private readonly SolidtraceDbContext _context;
+        private readonly AuditLogService _auditLog;
 
-        public ProjectsController(SolidtraceDbContext context)
+        public ProjectsController(SolidtraceDbContext context, AuditLogService auditLog)
         {
             _context = context;
+            _auditLog = auditLog;
         }
 
         private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        private string CurrentUserName => User.FindFirstValue(ClaimTypes.Name) ?? "Unknown";
         private bool IsAdmin => User.IsInRole("Admin");
 
         private record ProjectAccessInfo(Project Project, bool IsOwner, bool CanRead, bool CanWrite);
@@ -133,6 +137,12 @@ namespace Solidtrace.Backend.Controllers
 
             project.IsActive = request.IsActive;
             await _context.SaveChangesAsync();
+
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName,
+                request.IsActive ? "ProjectActivated" : "ProjectDeactivated",
+                "Project", project.Id.ToString(),
+                $"Projekt \"{project.Name}\" {(request.IsActive ? "reaktiviert" : "deaktiviert")}.");
+
             return Ok(new { project.Id, project.IsActive });
         }
 
@@ -266,6 +276,23 @@ namespace Solidtrace.Backend.Controllers
 
             var username = User.FindFirstValue(ClaimTypes.Name) ?? "Unknown";
 
+            var entries = new List<RevisionEntry>();
+            foreach (var e in request.Entries)
+            {
+                var media = new List<RevisionMedia>();
+                foreach (var m in e.Media)
+                {
+                    media.Add(await ResolveMediaAsync(m));
+                }
+                entries.Add(new RevisionEntry
+                {
+                    Badge = e.Badge,
+                    Text = e.Text,
+                    IsRemoved = e.IsRemoved,
+                    Media = media
+                });
+            }
+
             var newRevision = new Revision
             {
                 ProjectId = id,
@@ -279,24 +306,44 @@ namespace Solidtrace.Backend.Controllers
                 IsHistorized = false,
                 Version = nextVersion,
                 ReplacesRevisionId = request.ReplacesRevisionId,
-                Entries = request.Entries.Select(e => new RevisionEntry
-                {
-                    Badge = e.Badge,
-                    Text = e.Text,
-                    IsRemoved = e.IsRemoved,
-                    Media = e.Media.Select(m => new RevisionMedia
-                    {
-                        FileName = m.FileName,
-                        FilePath = m.FilePath,
-                        MediaType = m.MediaType
-                    }).ToList()
-                }).ToList()
+                Entries = entries
             };
 
             _context.Revisions.Add(newRevision);
             await _context.SaveChangesAsync();
 
             return Ok(newRevision);
+        }
+
+        // Wandelt einen hochgeladenen Blob (siehe MediaController.Upload) in ein unveraenderliches
+        // RevisionMedia um: Bytes werden kopiert, der Staging-Eintrag danach entfernt (er wird nie
+        // wieder gebraucht, sobald er einer Revision zugeordnet ist). BlobId wird bewusst vom
+        // urspruenglichen Blob uebernommen, damit der schon im Frontend bekannte Download-Link
+        // stabil bleibt. Ohne gueltigen/gefundenen Blob (z.B. Upload nie erfolgt oder verfallen)
+        // entsteht ein leerer Platzhalter statt eines Fehlers, damit die restliche Revision trotzdem
+        // gespeichert werden kann.
+        private async Task<RevisionMedia> ResolveMediaAsync(RevisionMediaRequest m)
+        {
+            if (Guid.TryParse(m.FilePath, out var blobId))
+            {
+                var blob = await _context.MediaBlobs.FirstOrDefaultAsync(b => b.Id == blobId);
+                if (blob != null)
+                {
+                    var revisionMedia = new RevisionMedia
+                    {
+                        FileName = blob.FileName,
+                        MediaType = blob.MediaType,
+                        ContentType = blob.ContentType,
+                        Data = blob.Data,
+                        BlobId = blob.Id,
+                        FilePath = $"/api/media/revision-media/{blob.Id}"
+                    };
+                    _context.MediaBlobs.Remove(blob);
+                    return revisionMedia;
+                }
+            }
+
+            return new RevisionMedia { FileName = m.FileName, MediaType = m.MediaType, FilePath = string.Empty };
         }
     }
 

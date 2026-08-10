@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Solidtrace.Backend.Models;
+using Solidtrace.Backend.Services;
 using System.Security.Claims;
 
 namespace Solidtrace.Backend.Controllers
@@ -13,11 +14,16 @@ namespace Solidtrace.Backend.Controllers
     public class UsersController : ControllerBase
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly AuditLogService _auditLog;
 
-        public UsersController(UserManager<AppUser> userManager)
+        public UsersController(UserManager<AppUser> userManager, AuditLogService auditLog)
         {
             _userManager = userManager;
+            _auditLog = auditLog;
         }
+
+        private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        private string CurrentUserName => User.FindFirstValue(ClaimTypes.Name) ?? "Unknown";
 
         [HttpGet]
         public async Task<IActionResult> GetUsers()
@@ -65,6 +71,9 @@ namespace Solidtrace.Backend.Controllers
                 await _userManager.AddToRolesAsync(user, request.Roles);
             }
 
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "UserCreated", "User", user.Id,
+                $"Benutzer \"{user.UserName}\" angelegt{(request.Roles?.Contains("Admin") == true ? " (Administrator)" : "")}.");
+
             return Ok(new { user.Id, user.UserName, user.FullName });
         }
 
@@ -74,15 +83,24 @@ namespace Solidtrace.Backend.Controllers
             var user = await _userManager.FindByIdAsync(id);
             if (user == null) return NotFound();
 
+            var currentRoles = await _userManager.GetRolesAsync(user);
+
             // Only update roles and password policy as requested
             user.MustChangePassword = request.MustChangePassword;
             await _userManager.UpdateAsync(user);
 
             if (request.Roles != null)
             {
-                var currentRoles = await _userManager.GetRolesAsync(user);
                 await _userManager.RemoveFromRolesAsync(user, currentRoles);
                 await _userManager.AddToRolesAsync(user, request.Roles);
+            }
+
+            var wasAdmin = currentRoles.Contains("Admin");
+            var isAdminNow = request.Roles?.Contains("Admin") == true;
+            if (wasAdmin != isAdminNow)
+            {
+                await _auditLog.LogAsync(CurrentUserId, CurrentUserName, "UserRoleChanged", "User", user.Id,
+                    $"Benutzer \"{user.UserName}\" {(isAdminNow ? "zum Administrator gemacht" : "Administrator-Rechte entzogen")}.");
             }
 
             return Ok(new { user.Id, user.UserName });
@@ -95,8 +113,7 @@ namespace Solidtrace.Backend.Controllers
             if (user == null) return NotFound();
 
             // Prevent self-lockout
-            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (user.Id == currentUserId)
+            if (user.Id == CurrentUserId)
             {
                 return BadRequest("You cannot lock your own account.");
             }
@@ -109,6 +126,10 @@ namespace Solidtrace.Backend.Controllers
             {
                 await _userManager.SetLockoutEndDateAsync(user, null);
             }
+
+            await _auditLog.LogAsync(CurrentUserId, CurrentUserName,
+                request.IsLockedOut ? "UserLocked" : "UserUnlocked", "User", user.Id,
+                $"Benutzer \"{user.UserName}\" {(request.IsLockedOut ? "gesperrt" : "entsperrt")}.");
 
             return Ok();
         }

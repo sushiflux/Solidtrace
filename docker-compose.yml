@@ -17,7 +17,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
-    restart: unless-stopped
+    restart: "no"
 
   solidtrace-backend:
     build:
@@ -37,7 +37,7 @@ services:
     depends_on:
       solidtrace-mssql:
         condition: service_healthy
-    restart: unless-stopped
+    restart: "no"
 
   solidtrace-frontend:
     build:
@@ -55,7 +55,7 @@ services:
       - CHOKIDAR_USEPOLLING=true
     depends_on:
       - solidtrace-backend
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   mssql_data:

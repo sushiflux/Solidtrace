@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Solidtrace.Backend.Controllers;
 using Solidtrace.Backend.Data;
 using Solidtrace.Backend.Models;
+using Solidtrace.Backend.Services;
 using System.Security.Claims;
 using Xunit;
 
@@ -18,6 +19,8 @@ namespace Solidtrace.Backend.Tests
                 .Options;
             return new SolidtraceDbContext(options);
         }
+
+        private static AuditLogService NewAuditLog(SolidtraceDbContext db) => new(db);
 
         private static void SetUser(ControllerBase controller, string userId, bool isAdmin = false)
         {
@@ -48,7 +51,7 @@ namespace Solidtrace.Backend.Tests
             using var db = NewContext();
             var project = SeedProjectWithOwner(db, "owner-1");
 
-            var controller = new ProjectsController(db);
+            var controller = new ProjectsController(db, NewAuditLog(db));
             SetUser(controller, "owner-1");
 
             var result = await controller.CreateRevision(project.Id, MakeRevisionRequest());
@@ -65,7 +68,7 @@ namespace Solidtrace.Backend.Tests
             using var db = NewContext();
             var project = SeedProjectWithOwner(db, "owner-1");
 
-            var controller = new ProjectsController(db);
+            var controller = new ProjectsController(db, NewAuditLog(db));
             SetUser(controller, "stranger-1");
 
             var result = await controller.GetRevisions(project.Id);
@@ -81,7 +84,7 @@ namespace Solidtrace.Backend.Tests
             db.ProjectMemberships.Add(new ProjectMembership { ProjectId = project.Id, UserId = "viewer-1", Role = ProjectRole.Viewer, GrantedByUserId = "owner-1" });
             db.SaveChanges();
 
-            var controller = new ProjectsController(db);
+            var controller = new ProjectsController(db, NewAuditLog(db));
             SetUser(controller, "viewer-1");
 
             var readResult = await controller.GetRevisions(project.Id);
@@ -99,7 +102,7 @@ namespace Solidtrace.Backend.Tests
             db.ProjectMemberships.Add(new ProjectMembership { ProjectId = project.Id, UserId = "editor-1", Role = ProjectRole.Editor, GrantedByUserId = "owner-1" });
             db.SaveChanges();
 
-            var controller = new ProjectsController(db);
+            var controller = new ProjectsController(db, NewAuditLog(db));
             SetUser(controller, "editor-1");
 
             var writeResult = await controller.CreateRevision(project.Id, MakeRevisionRequest());
@@ -112,7 +115,7 @@ namespace Solidtrace.Backend.Tests
             using var db = NewContext();
             var project = SeedProjectWithOwner(db, "owner-1");
 
-            var controller = new ProjectsController(db);
+            var controller = new ProjectsController(db, NewAuditLog(db));
             SetUser(controller, "admin-1", isAdmin: true);
 
             var writeResult = await controller.CreateRevision(project.Id, MakeRevisionRequest());
@@ -125,7 +128,7 @@ namespace Solidtrace.Backend.Tests
             using var db = NewContext();
             var project = SeedProjectWithOwner(db, "owner-1");
 
-            var controller = new AccessController(db, null!);
+            var controller = new AccessController(db, null!, NewAuditLog(db));
             SetUser(controller, "requester-1");
 
             var first = await controller.RequestAccess(project.Id, new RequestAccessRequest { Role = ProjectRole.Editor });
@@ -146,7 +149,7 @@ namespace Solidtrace.Backend.Tests
             db.SaveChanges();
             var requestId = db.ProjectAccessRequests.Single().Id;
 
-            var controller = new AccessController(db, null!);
+            var controller = new AccessController(db, null!, NewAuditLog(db));
             SetUser(controller, "owner-1");
 
             var result = await controller.ApproveRequest(requestId);
@@ -169,7 +172,7 @@ namespace Solidtrace.Backend.Tests
             db.SaveChanges();
             var requestId = db.ProjectAccessRequests.Single().Id;
 
-            var controller = new AccessController(db, null!);
+            var controller = new AccessController(db, null!, NewAuditLog(db));
             SetUser(controller, "owner-1");
 
             var result = await controller.RejectRequest(requestId);
@@ -188,7 +191,7 @@ namespace Solidtrace.Backend.Tests
             db.SaveChanges();
             var requestId = db.ProjectAccessRequests.Single().Id;
 
-            var controller = new AccessController(db, null!);
+            var controller = new AccessController(db, null!, NewAuditLog(db));
             SetUser(controller, "irgendjemand-anders");
 
             var result = await controller.ApproveRequest(requestId);
@@ -203,7 +206,7 @@ namespace Solidtrace.Backend.Tests
             db.ProjectMemberships.Add(new ProjectMembership { ProjectId = project.Id, UserId = "editor-1", Role = ProjectRole.Editor, GrantedByUserId = "owner-1" });
             db.SaveChanges();
 
-            var controller = new AccessController(db, null!);
+            var controller = new AccessController(db, null!, NewAuditLog(db));
             SetUser(controller, "owner-1");
 
             var result = await controller.RevokeAccess(project.Id, "editor-1");

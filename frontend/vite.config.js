@@ -19,6 +19,10 @@ export default defineConfig({
         __COMMIT_COUNT__: JSON.stringify(commitCount)
     },
     server: {
+        // Reiner Dev-Server, nie oeffentlich erreichbar - wird u.a. ueber wechselnde
+        // Docker-interne Hostnamen angesprochen (z.B. aus dem Playwright-Testcontainer heraus),
+        // die Vites Standard-Host-Pruefung sonst ablehnt.
+        allowedHosts: true,
         proxy: {
             '/api': {
                 target: 'http://solidtrace-backend:5041',

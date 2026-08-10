@@ -51,7 +51,13 @@ export default function AccessRequestsBell() {
   return (
     <div ref={ref} style={{ position: 'relative' }}>
       <button
-        onClick={() => setOpen(o => !o)}
+        onClick={() => {
+          // Beim Oeffnen zusaetzlich zum 30s-Poll frisch laden - sonst koennte die Liste bis zu
+          // 30 Sekunden alt sein, wenn gerade erst jemand eine neue Anfrage gestellt hat.
+          const willOpen = !open;
+          setOpen(willOpen);
+          if (willOpen) fetchRequests();
+        }}
         title="Zugriffsanfragen"
         style={{ position: 'relative', background: 'transparent', border: 'none', padding: '0.25rem', color: open ? '#fff' : '#94a3b8', cursor: 'pointer', borderRadius: '0.25rem' }}
         onMouseEnter={e => e.currentTarget.style.color = '#fff'}
@@ -76,7 +82,7 @@ export default function AccessRequestsBell() {
           ) : (
             <div className="flex-column" style={{ gap: '0.5rem' }}>
               {requests.map(r => (
-                <div key={r.id} style={{ padding: '0.6rem', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '0.5rem' }}>
+                <div key={r.id} data-testid={`access-request-${r.projectId}`} style={{ padding: '0.6rem', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '0.5rem' }}>
                   <div style={{ fontSize: '0.8rem', color: '#f8fafc' }}>
                     <strong>{r.fullName}</strong> möchte <strong>{r.requestedRole === 'Editor' ? 'Editor' : 'Viewer'}</strong>-Zugriff auf <strong>{r.projectName}</strong>
                   </div>

@@ -197,70 +197,81 @@ export default function UserManagement() {
       </div>
 
       {showModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, backdropFilter: 'blur(4px)' }}>
-          <div className="glass-panel flex-column" style={{ width: '500px', padding: '2rem' }}>
-            <h2 style={{ marginTop: 0 }}>{editingUser ? 'Benutzer bearbeiten' : 'Neuer Benutzer'}</h2>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, backdropFilter: 'blur(8px)' }}>
+          <div className="settings-card flex-column" style={{ width: '550px', padding: '2.5rem', margin: '1rem', maxHeight: '90vh', overflowY: 'auto' }}>
+            <h2 style={{ marginTop: 0, color: '#f8fafc', fontSize: '1.5rem' }}>{editingUser ? 'Benutzer bearbeiten' : 'Neuer Benutzer'}</h2>
             
-            <form onSubmit={handleSubmit} className="flex-column" style={{ gap: '1rem' }}>
+            <form onSubmit={handleSubmit} className="flex-column" style={{ gap: '1.5rem' }}>
               
               {!editingUser && (
-                <>
+                <div className="flex-column" style={{ gap: '1.25rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.3rem', color: '#94a3b8' }}>Username <span style={{ color: '#ef4444' }}>*</span></label>
-                    <input type="text" value={userName} onChange={e => setUserName(e.target.value)} required style={{ width: '100%', boxSizing: 'border-box' }} />
+                    <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.4rem', color: '#94a3b8', fontWeight: 500 }}>Username <span style={{ color: '#ef4444' }}>*</span></label>
+                    <input type="text" value={userName} onChange={e => setUserName(e.target.value)} required style={{ width: '100%' }} />
                   </div>
                   <div style={{ display: 'flex', gap: '1rem' }}>
                     <div style={{ flex: 1 }}>
-                      <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.3rem', color: '#94a3b8' }}>Vollständiger Name <span style={{ color: '#ef4444' }}>*</span></label>
-                      <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} required style={{ width: '100%', boxSizing: 'border-box' }} />
+                      <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.4rem', color: '#94a3b8', fontWeight: 500 }}>Vollständiger Name <span style={{ color: '#ef4444' }}>*</span></label>
+                      <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} required style={{ width: '100%' }} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.3rem', color: '#94a3b8' }}>E-Mail <span style={{ color: '#ef4444' }}>*</span></label>
-                      <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={{ width: '100%', boxSizing: 'border-box' }} />
+                      <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.4rem', color: '#94a3b8', fontWeight: 500 }}>E-Mail <span style={{ color: '#ef4444' }}>*</span></label>
+                      <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={{ width: '100%' }} />
                     </div>
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.3rem', color: '#94a3b8' }}>Passwort <span style={{ color: '#ef4444' }}>*</span></label>
-                    <input type="text" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Min. 12 Zeichen, inkl. Sonderzeichen" style={{ width: '100%', boxSizing: 'border-box' }} />
+                    <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.4rem', color: '#94a3b8', fontWeight: 500 }}>Passwort <span style={{ color: '#ef4444' }}>*</span></label>
+                    <input type="text" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Min. 12 Zeichen, inkl. Sonderzeichen" style={{ width: '100%' }} />
                   </div>
-                </>
-              )}
-
-              {editingUser && (
-                <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.05)', borderRadius: '0.5rem', marginBottom: '1rem' }}>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{editingUser.fullName}</div>
-                  <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>{editingUser.userName}</div>
-                  <p style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.5rem', fontStyle: 'italic' }}>Name, Email und Password können bei existierenden Accounts nicht direkt über das Dashboard geändert werden (Audit-Schutz).</p>
                 </div>
               )}
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', background: 'rgba(255,255,255,0.05)', borderRadius: '0.5rem' }}>
-                <input
-                  type="checkbox"
-                  id="isAdmin"
-                  checked={isAdmin}
-                  onChange={e => setIsAdmin(e.target.checked)}
-                  style={{ width: 'auto', margin: 0 }}
-                />
-                <label htmlFor="isAdmin" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
-                  Administrator (globaler Zugriff auf Benutzerverwaltung, Systemeinstellungen und alle Projekte)
-                </label>
-              </div>
-              <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>
-                Zugriff auf einzelne Projekte wird nicht mehr hier vergeben, sondern vom jeweiligen Projekt-Owner (oder per Anfrage) direkt im Projekt.
-              </p>
+              {editingUser && (
+                <div style={{ padding: '1.25rem', background: 'rgba(0,0,0,0.2)', borderRadius: '0.75rem', border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 600, color: '#f8fafc' }}>{editingUser.fullName}</div>
+                  <div style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '0.75rem' }}>{editingUser.userName}</div>
+                  <p style={{ fontSize: '0.85rem', color: '#64748b', margin: 0, fontStyle: 'italic', lineHeight: 1.5 }}>
+                    Name, Email und Password können bei existierenden Accounts nicht direkt über das Dashboard geändert werden (Audit-Schutz).
+                  </p>
+                </div>
+              )}
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', padding: '0.5rem', background: 'rgba(255,255,255,0.05)', borderRadius: '0.5rem' }}>
-                <input 
-                  type="checkbox" 
-                  id="mustChangePwd"
-                  checked={mustChangePassword} 
-                  onChange={e => setMustChangePassword(e.target.checked)} 
-                  style={{ width: 'auto', margin: 0 }}
-                />
-                <label htmlFor="mustChangePwd" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
-                  Benutzer muss Passwort beim (nächsten) Login ändern
-                </label>
+              <div className="flex-column" style={{ gap: '0.75rem' }}>
+                <div className="settings-row" style={{ padding: '1.25rem', gap: '1.25rem', alignItems: 'flex-start' }}>
+                  <div className="toggle-switch" style={{ marginTop: '0.2rem' }}>
+                    <input 
+                      type="checkbox" 
+                      id="isAdmin" 
+                      checked={isAdmin} 
+                      onChange={e => setIsAdmin(e.target.checked)} 
+                    />
+                    <label htmlFor="isAdmin" className="toggle-slider"></label>
+                  </div>
+                  <div className="settings-row-text">
+                    <div className="settings-row-title" style={{ fontSize: '0.95rem' }}>Administrator</div>
+                    <div className="settings-row-desc" style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                      Globaler Zugriff auf Benutzerverwaltung, Systemeinstellungen und alle Projekte. Zugriff auf einzelne Projekte wird nicht mehr hier vergeben, sondern vom jeweiligen Projekt-Owner direkt im Projekt.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="settings-row" style={{ padding: '1.25rem', gap: '1.25rem' }}>
+                  <div className="toggle-switch">
+                    <input 
+                      type="checkbox" 
+                      id="mustChangePwd"
+                      checked={mustChangePassword} 
+                      onChange={e => setMustChangePassword(e.target.checked)} 
+                    />
+                    <label htmlFor="mustChangePwd" className="toggle-slider"></label>
+                  </div>
+                  <div className="settings-row-text">
+                    <div className="settings-row-title" style={{ fontSize: '0.95rem' }}>Passwort zurücksetzen</div>
+                    <div className="settings-row-desc" style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                      Benutzer muss Passwort beim (nächsten) Login ändern
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="flex-row" style={{ justifyContent: 'flex-end', marginTop: '1.5rem', gap: '1rem' }}>

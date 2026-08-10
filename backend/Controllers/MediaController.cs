@@ -1,23 +1,30 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Solidtrace.Backend.Data;
+using Solidtrace.Backend.Models;
+using System.Security.Claims;
 
 namespace Solidtrace.Backend.Controllers
 {
-    // Kein rollen- oder projektbezogener Check hier - Upload allein ist unkritisch (Datei landet
-    // nur unter einem zufaelligen Dateinamen im uploads-Ordner). Die eigentliche Durchsetzung
-    // passiert projektbezogen in ProjectsController.CreateRevision, wenn die URL tatsaechlich
-    // einer Revision zugeordnet wird.
+    // Kein rollen- oder projektbezogener Check beim Upload selbst - er landet erstmal nur in
+    // einer temporaeren Staging-Zeile (MediaBlob). Die eigentliche Durchsetzung passiert
+    // projektbezogen in ProjectsController.CreateRevision, wenn der Blob tatsaechlich einer
+    // Revision zugeordnet wird. Der Download-Endpoint unten verlangt nur eine gueltige
+    // Anmeldung (kein anonymer Zugriff mehr wie zuvor bei UseStaticFiles).
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
     public class MediaController : ControllerBase
     {
-        private readonly IWebHostEnvironment _env;
+        private readonly SolidtraceDbContext _context;
 
-        public MediaController(IWebHostEnvironment env)
+        public MediaController(SolidtraceDbContext context)
         {
-            _env = env;
+            _context = context;
         }
+
+        private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         private const long MaxFileSizeBytes = 50 * 1024 * 1024; // 50 MB
 
@@ -40,22 +47,47 @@ namespace Solidtrace.Backend.Controllers
             if (!await IsValidFileSignature(file, extension))
                 return BadRequest("File content does not match the extension.");
 
-            var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads");
-            if (!Directory.Exists(uploadsFolder))
-                Directory.CreateDirectory(uploadsFolder);
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms);
 
-            var uniqueFileName = $"{Guid.NewGuid()}{extension}";
-            var filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
-
-            var fileUrl = $"/uploads/{uniqueFileName}";
             var mediaType = (extension == ".mp4" || extension == ".mkv") ? "Video" : "Image";
+            var contentType = extension switch
+            {
+                ".png" => "image/png",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".mp4" => "video/mp4",
+                ".mkv" => "video/x-matroska",
+                _ => "application/octet-stream"
+            };
 
-            return Ok(new { url = fileUrl, mediaType = mediaType, originalName = file.FileName });
+            var blob = new MediaBlob
+            {
+                FileName = file.FileName,
+                MediaType = mediaType,
+                ContentType = contentType,
+                Data = ms.ToArray(),
+                UploadedByUserId = CurrentUserId
+            };
+            _context.MediaBlobs.Add(blob);
+            await _context.SaveChangesAsync();
+
+            // "url" bleibt aus Frontend-Sicht ein Bezeichner, den man 1:1 in RevisionMediaRequest
+            // zurueckschickt - hier ist es (anders als frueher ein Pfad) die Blob-Id als String.
+            return Ok(new { url = blob.Id.ToString(), mediaType, originalName = file.FileName });
+        }
+
+        // Liefert die bei einer Revision gespeicherte Datei aus der Datenbank aus. BlobId ist
+        // hier der stabile Bezeichner von RevisionMedia (siehe RevisionMedia.BlobId), nicht der
+        // urspruengliche MediaBlob-Staging-Eintrag - der ist zu diesem Zeitpunkt laengst geloescht.
+        [HttpGet("revision-media/{blobId:guid}")]
+        public async Task<IActionResult> GetRevisionMedia(Guid blobId)
+        {
+            var media = await _context.RevisionMedia
+                .AsNoTracking()
+                .FirstOrDefaultAsync(m => m.BlobId == blobId);
+            if (media == null) return NotFound();
+
+            return File(media.Data, media.ContentType, media.FileName);
         }
 
         private async Task<bool> IsValidFileSignature(IFormFile file, string extension)

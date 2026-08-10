@@ -16,6 +16,8 @@ namespace Solidtrace.Backend.Data
         public DbSet<FidoCredential> FidoCredentials { get; set; }
         public DbSet<ProjectMembership> ProjectMemberships { get; set; }
         public DbSet<ProjectAccessRequest> ProjectAccessRequests { get; set; }
+        public DbSet<AuditLogEntry> AuditLogEntries { get; set; }
+        public DbSet<MediaBlob> MediaBlobs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -43,12 +45,16 @@ namespace Solidtrace.Backend.Data
                 .HasForeignKey(p => p.OwnerId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Explizit noetig: der C#-Property-Initializer "= true" auf Project.IsActive wirkt nur
-            // in-memory, nicht auf den SQL-Spalten-DEFAULT, den EF beim Migrations-Scaffolding
-            // sonst faelschlich als "false" (CLR-Default von bool) generiert.
+            // HasDefaultValue(true) betrifft nur den SQL-Spalten-DEFAULT (wichtig fuer das
+            // Migrations-Scaffolding, das sonst faelschlich "false" generiert), NICHT das
+            // eigentliche Insert-Verhalten. Ohne ValueGeneratedNever() behandelt EF Core die
+            // Spalte als "vom Server generiert" und ignoriert dabei den tatsaechlichen C#-Wert
+            // bei JEDEM Insert (auch wenn er explizit true ist!) zugunsten des DB-Defaults -
+            // das war ein echter Bug: alle neu angelegten Projekte wurden dadurch deaktiviert.
             builder.Entity<Project>()
                 .Property(p => p.IsActive)
-                .HasDefaultValue(true);
+                .HasDefaultValue(true)
+                .ValueGeneratedNever();
 
             // Genau ein Rollen-Eintrag pro (Projekt, User) - ein zweiter Grant ueberschreibt den
             // ersten (Upsert im AccessController), statt einen weiteren Datensatz anzulegen.
@@ -186,7 +192,7 @@ namespace Solidtrace.Backend.Data
                     }
                 }
 
-                throw new InvalidOperationException("Revisions cannot be modified or deleted to ensure compliance and auditability.");
+                throw new InvalidOperationException("Revisions cannot be modified or deleted - integrity and auditability depend on it.");
             }
 
             // Die Beweismittel (Entries/Media) sind Teil des Hashes (siehe Revision.CalculateHash) -
@@ -196,7 +202,15 @@ namespace Solidtrace.Backend.Data
             if (ChangeTracker.Entries<RevisionEntry>().Any(e => lockedChildStates.Contains(e.State))
                 || ChangeTracker.Entries<RevisionMedia>().Any(e => lockedChildStates.Contains(e.State)))
             {
-                throw new InvalidOperationException("Revision entries and media cannot be modified or deleted to ensure compliance and auditability.");
+                throw new InvalidOperationException("Revision entries and media cannot be modified or deleted - integrity and auditability depend on it.");
+            }
+
+            // Das Audit-Log selbst muss genauso unveraenderlich sein wie die Revisionen, sonst
+            // koennte jemand mit DB-Zugriff seine eigenen Spuren (z.B. "Systemeinstellung
+            // geaendert") nachtraeglich verwischen.
+            if (ChangeTracker.Entries<AuditLogEntry>().Any(e => lockedChildStates.Contains(e.State)))
+            {
+                throw new InvalidOperationException("Audit log entries cannot be modified or deleted - integrity and auditability depend on it.");
             }
         }
     }

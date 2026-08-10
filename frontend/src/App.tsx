@@ -7,6 +7,7 @@ import Login from './Login';
 import AdminDashboard from './AdminDashboard';
 import UserManagement from './UserManagement';
 import AdminProjectAccess from './AdminProjectAccess';
+import AuditLog from './AuditLog';
 import SystemSettings from './SystemSettings';
 import AccountSecurity from './AccountSecurity';
 import Sidebar from './Sidebar';
@@ -111,6 +112,7 @@ export default function App() {
           <Route path="/" element={<ProtectedRoute><HomeRouter /></ProtectedRoute>} />
           <Route path="/admin/users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
           <Route path="/admin/project-access" element={<ProtectedRoute><AdminProjectAccess /></ProtectedRoute>} />
+          <Route path="/admin/audit-log" element={<ProtectedRoute><AuditLog /></ProtectedRoute>} />
           <Route path="/admin/settings" element={<ProtectedRoute><SystemSettings /></ProtectedRoute>} />
           <Route path="/account/security" element={<ProtectedRoute><AccountSecurity /></ProtectedRoute>} />
           <Route path="/system/info" element={<ProtectedRoute><SystemInfo /></ProtectedRoute>} />
