@@ -8,6 +8,11 @@ $ErrorActionPreference = "Stop"
 $ComposeFile = Join-Path $PSScriptRoot "docker-compose.yml"
 $ComposeArgs = @("-f", $ComposeFile, "--project-directory", $PSScriptRoot)
 
+# Git-Hooks verdrahten (Sicherung von intern/ nach jedem Commit)
+if (Test-Path -LiteralPath (Join-Path $PSScriptRoot ".git")) {
+    try { & git -C $PSScriptRoot config core.hooksPath scripts/git-hooks 2>$null | Out-Null } catch { }
+}
+
 function Write-Banner {
     param([string]$Text, [string]$Color = "Cyan")
     Write-Host ""

@@ -6,6 +6,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yml"
 COMPOSE=(docker compose -f "$COMPOSE_FILE" --project-directory "$SCRIPT_DIR")
 
+# Git-Hooks verdrahten (Sicherung von intern/ nach jedem Commit)
+[ -d "$SCRIPT_DIR/.git" ] && git -C "$SCRIPT_DIR" config core.hooksPath scripts/git-hooks 2>/dev/null || true
+
 BACKEND_URL="http://localhost:5041/swagger"
 FRONTEND_URL="http://localhost:5173"
 

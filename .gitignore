@@ -52,3 +52,6 @@ frontend/e2e/.auth/
 frontend/playwright-report/
 frontend/test-results/
 frontend/blob-report/
+
+# Private development documents: intern/ is backed up separately and never part of this repository.
+/intern/
