@@ -68,7 +68,7 @@ export default function SystemInfo() {
 
           <div style={{ color: '#64748b', fontSize: '0.95rem', lineHeight: 1.8 }}>
             <div>Made with <span className="animated-heart" style={{ display: 'inline-block' }}>❤️</span> in Berlin</div>
-            <div>&copy; {new Date().getFullYear()} SynShift Labs</div>
+            <div>&copy; {new Date().getFullYear()} SushiFlux</div>
           </div>
         </div>
       </div>
@@ -225,7 +225,7 @@ export default function SystemInfo() {
           <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
           <span>Made with <span className="animated-heart" style={{ display: 'inline-block' }}>❤️</span> in Berlin</span>
           <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
-          <span>&copy; {new Date().getFullYear()} SynShift Labs</span>
+          <span>&copy; {new Date().getFullYear()} SushiFlux</span>
         </div>
       )}
 

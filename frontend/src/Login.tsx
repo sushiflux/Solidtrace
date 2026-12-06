@@ -238,7 +238,7 @@ export default function Login() {
       >
         <img
           src="/images/synshift_login_bg.png"
-          alt="SynShift Background"
+          alt="SushiFlux Background"
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, var(--bg-color) 0%, rgba(2,6,23,0.85) 30%, rgba(2,6,23,0.2) 65%, transparent 100%)' }} />
@@ -279,7 +279,7 @@ export default function Login() {
 
         {/* Floating Copyright */}
         <div style={{ position: 'absolute', bottom: '2rem', right: '3rem', fontSize: '0.85rem', color: 'rgba(255,255,255,0.4)', letterSpacing: '0.05em' }}>
-          &copy; {new Date().getFullYear()} SynShift Labs. Alle Rechte vorbehalten.
+          &copy; {new Date().getFullYear()} SushiFlux. Alle Rechte vorbehalten.
         </div>
       </div>
     </div>
